@@ -1,0 +1,10 @@
+model,seed,run_id,checkpoint_epoch,val_top1,logged_best_val_top1,val_status,test_top1,test_top5,original_top1,original_top5,delta_top1_pp,delta_top5_pp,status
+Proposed Tiny 1x1,42,proposed_tiny_stem1_seed42_75ep,best,75.4,75.400002,OK,76.13,94.5,76.13,94.5,0.0,0.0,OK
+Proposed Tiny 1x1,43,proposed_tiny_stem1_seed43_75ep,best,76.0,75.980003,OK,75.92,94.53,75.91,94.52,0.01,0.01,OK
+Proposed Tiny 1x1,44,proposed_tiny_stem1_seed44_75ep,best,76.3,76.300003,OK,76.36,94.68,76.36,94.68,0.0,0.0,OK
+Proposed Tiny 2x2,42,proposed_tiny_stem2_seed42_75ep,best,72.26,72.240002,OK,72.32,93.2,72.31,93.19,0.01,0.01,OK
+Proposed Tiny 2x2,43,proposed_tiny_stem2_seed43_75ep,best,72.24,72.260002,OK,72.24,92.96,72.23,92.96,0.01,0.0,OK
+Proposed Tiny 2x2,44,proposed_tiny_stem2_seed44_75ep,best,72.32,72.320003,OK,72.87,93.02,72.87,93.02,0.0,0.0,OK
+ResNet matched,42,resnet18_matched_seed42_75ep,best,61.38,61.380002,OK,60.66,86.95,60.65,86.97,0.01,-0.02,OK
+ResNet matched,43,resnet18_matched_seed43_75ep,best,60.86,60.880002,OK,60.9,86.95,60.9,86.94,0.0,0.01,OK
+ResNet matched,44,resnet18_matched_seed44_75ep,best,61.12,61.120001,OK,61.26,87.26,61.26,87.26,0.0,0.0,OK

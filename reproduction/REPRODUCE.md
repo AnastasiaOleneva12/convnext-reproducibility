@@ -150,3 +150,26 @@ after verifying the corresponding scripts.
 - Training logs: `logs/`.
 - Full-scale Base training was not reproduced.
 - Checkpoints are retained separately from Git.
+
+## 8. Checkpoint-Based Test Evaluation
+
+The nine main checkpoints were independently re-evaluated
+on CIFAR-100 test. All nine matched the recorded metrics
+within 0.02 percentage points.
+
+The checkpoint files are stored separately from Git.
+
+After placing the checkpoints in the original `outputs/`
+directory structure, run:
+
+    python scripts/evaluate_checkpoints.py \
+      --root /path/to/convnext_repro \
+      --repo code \
+      --data-path /path/to/cifar_data \
+      --batch-size 128
+
+The results are in:
+`results/tables/checkpoint_test_recheck.csv`.
+
+The root directory must contain the saved checkpoints,
+the original reference CSV, and the fixed split.
