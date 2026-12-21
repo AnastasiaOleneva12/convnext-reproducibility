@@ -1,0 +1,67 @@
+{
+  "timestamp_utc": "2026-12-21T17:25:49.271161+00:00",
+  "branch": "convnext-reproduction-results",
+  "repository_commit": "f637cbb696a41bbd97e80534b6af1e2311d65e80",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "torchvision": "0.29.1+cu130",
+  "timm": "1.0.31",
+  "gpu": "Tesla T4",
+  "split_sha256": "6035bf41a6a59421c15ea2ce7586b5d469c8387ffde54e4fddd79c686260f467",
+  "model_forward_passes": [
+    {
+      "model": "proposed_tiny",
+      "stem": 1,
+      "parameters": 951618
+    },
+    {
+      "model": "proposed_tiny",
+      "stem": 2,
+      "parameters": 952482
+    },
+    {
+      "model": "proposed_tiny_no_grn",
+      "stem": 1,
+      "parameters": 947010
+    },
+    {
+      "model": "proposed_tiny_no_grn",
+      "stem": 2,
+      "parameters": 947874
+    },
+    {
+      "model": "proposed_tiny_no_saca",
+      "stem": 1,
+      "parameters": 933796
+    },
+    {
+      "model": "proposed_tiny_no_saca",
+      "stem": 2,
+      "parameters": 934660
+    },
+    {
+      "model": "proposed_tiny_no_saca_no_grn",
+      "stem": 1,
+      "parameters": 929188
+    },
+    {
+      "model": "proposed_tiny_no_saca_no_grn",
+      "stem": 2,
+      "parameters": 930052
+    },
+    {
+      "model": "proposed_tiny_k2s1",
+      "stem": 1,
+      "parameters": 952482
+    },
+    {
+      "model": "resnet18_matched",
+      "stem": null,
+      "parameters": 952870
+    }
+  ],
+  "runner_checks": "4/4 PASS (main --help + 3 dry-runs)",
+  "cifar100_one_training_step": "PASS",
+  "cifar100_validation_forward": "PASS",
+  "limitations": "No 75-epoch training or clean re-evaluation of original 9 checkpoints in this notebook."
+}
