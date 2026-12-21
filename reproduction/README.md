@@ -8,6 +8,21 @@ This folder contains a **reduced-compute reproducibility study** of
 - Training and evaluation commands: **[REPRODUCE.md](REPRODUCE.md)**
 - Experiment decisions and departures from the pre-registration: **[DECISIONS.md](DECISIONS.md)**
 
+## Final deliverables
+
+- **[Final scientific report (PDF)](report/report.pdf)** (Russian, user-approved version); [earlier XeLaTeX draft](report/main.tex) is retained for reference and may differ slightly from this PDF.
+- **[Original pre-registration](DL1_Pre_registration.pdf)** (Russian).
+- **[Final defense slides (PDF)](presentation/convnext_defense.pdf)** (Russian, HSE template); the [editable PowerPoint draft](presentation/convnext_defense.pptx) is retained from the previous version and may differ slightly from the supplied PDF.
+- **[Seven-minute presentation script](presentation/speech_7min.md)** (Russian; also provided as [Word](presentation/speech_7min.docx)).
+- **[Research decision log](DECISIONS.md)** (Russian): 14 decisions, changes from pre-registration, limitations.
+
+The independent **clean-Colab smoke test** passed on the recorded commit
+`f637cbb696a41bbd97e80534b6af1e2311d65e80` (10/10 architectures,
+4/4 runner checks, one training step and validation inference); see
+[`metadata/clean_smoke_result.json`](metadata/clean_smoke_result.json).
+This did not involve retraining the full 30-run series or reinstalling
+all pinned historical CUDA packages from scratch.
+
 ## Research questions and scope
 
 We investigate (1) whether preserving early spatial resolution improves
@@ -104,7 +119,11 @@ Totals may differ by 0.001 GPU-h when summed after rounding component values.
 | `logs/` | Archived training metric logs and per-run source metadata |
 | `results/tables/` | Historical result tables and checkpoint re-evaluation CSV |
 | `results/figures/` | Generated analysis figures |
-| `metadata/` | Source revision, environment snapshot and patches |
+| `metadata/` | Source revision, environment snapshot, patches, clean-Colab test evidence |
+| `report/` | Final PDF and editable LaTeX report |
+| `presentation/` | HSE template slides, PDF, speaking notes |
+| `DL1_Pre_registration.pdf` | Original registered experimental plan |
+| `DECISIONS.md` | Retrospective research decisions in Russian |
 | `requirements.txt` | Recorded package versions, **not** a tested one-command installer |
 
 ## Reproduction and known limitations
