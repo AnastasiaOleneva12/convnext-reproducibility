@@ -1,0 +1,226 @@
+diff --git a/datasets.py b/datasets.py
+index 2a7216a..d309e60 100644
+--- a/datasets.py
++++ b/datasets.py
+@@ -1,3 +1,5 @@
++import numpy as np
++from torch.utils.data import Subset
+ import os
+ from torchvision import datasets, transforms
+ 
+@@ -22,8 +24,24 @@ def build_dataset(is_train, args):
+         dataset = datasets.CIFAR10(args.data_path, train=is_train, transform=transform, download=True)
+         nb_classes = 10
+     elif args.data_set == 'CIFAR100':
+-        dataset = datasets.CIFAR100(args.data_path, train=is_train, transform=transform, download=True)
+         nb_classes = 100
++        if not args.split_file:
++            raise ValueError('Specify --split_file for the reproducible CIFAR-100 split')
++        if not os.path.isfile(args.split_file):
++            raise FileNotFoundError(args.split_file)
++        with np.load(args.split_file) as split:
++            train_idx = split['train_idx']
++            val_idx = split['val_idx']
++        assert len(train_idx) == 45000 and len(val_idx) == 5000
++        if is_train:
++            full = datasets.CIFAR100(args.data_path, train=True, transform=transform, download=True)
++            dataset = Subset(full, train_idx.tolist())
++        elif args.eval_split == 'val':
++            full = datasets.CIFAR100(args.data_path, train=True, transform=transform, download=True)
++            dataset = Subset(full, val_idx.tolist())
++        else:
++            assert args.eval_split == 'test'
++            dataset = datasets.CIFAR100(args.data_path, train=False, transform=transform, download=True)
+     elif args.data_set == 'SVHN':
+         dataset = datasets.SVHN(args.data_path, split='train' if is_train else 'test', transform=transform, download=True)
+         nb_classes = 10
+diff --git a/main.py b/main.py
+index ecb5012..581619e 100644
+--- a/main.py
++++ b/main.py
+@@ -24,6 +24,7 @@ from utils import NativeScalerWithGradNormCount as NativeScaler
+ import utils
+ import models.convnext
+ import models.Proposed
++import models.matched_resnet
+ 
+ 
+ 
+@@ -62,6 +63,7 @@ def get_args_parser():
+     parser.add_argument('--warmup_epochs_dp', type=int, default=20, metavar='N',
+                         help='epochs to warmup drop_path, if scheduler supports')
+ 
++    parser.add_argument('--stem_patch_size', type=int, choices=[1, 2], default=1)
+     parser.add_argument('--input_size', default=32, type=int,
+                         help='image input size')
+     parser.add_argument('--layer_scale_init_value', default=1e-6, type=float,
+@@ -146,6 +148,8 @@ def get_args_parser():
+                         help='which key to load from saved state dict, usually model or model_ema')
+     parser.add_argument('--model_prefix', default='', type=str)
+ 
++    parser.add_argument('--split_file', type=str, default='')
++    parser.add_argument('--eval_split', type=str, choices=['val','test'], default='val')
+     # Dataset parameters
+     parser.add_argument('--data_path', default='/datasets/cifar10_full_size/061417/', type=str,
+                         help='dataset path')
+@@ -285,6 +289,8 @@ def main(args):
+         drop_path_rate=args.drop_path,
+         layer_scale_init_value=args.layer_scale_init_value,
+         head_init_scale=args.head_init_scale,
++        input_size=args.input_size,
++        stem_patch_size=args.stem_patch_size,
+         )
+ 
+     if args.finetune:
+@@ -404,6 +410,20 @@ def main(args):
+     if args.model_ema and args.model_ema_eval:
+         max_accuracy_ema = 0.0
+ 
++    # Restore historical best validation scores after resume.
++    if args.start_epoch > 0 and args.output_dir:
++        past_log = Path(args.output_dir) / 'log.txt'
++        if past_log.exists():
++            for line in past_log.read_text(encoding='utf-8').splitlines():
++                try:
++                    row = json.loads(line)
++                except json.JSONDecodeError:
++                    continue
++                if isinstance(row.get('epoch'), int) and row['epoch'] < args.start_epoch:
++                    max_accuracy = max(max_accuracy, float(row.get('val_acc1', 0)))
++                    if args.model_ema and args.model_ema_eval:
++                        max_accuracy_ema = max(max_accuracy_ema, float(row.get('val_acc1_ema', 0)))
++            print('Restored best val accuracy:', max_accuracy)
+     print("Start training for %d epochs" % args.epochs)
+     start_time = time.time()
+     for epoch in range(args.start_epoch, args.epochs):
+@@ -438,12 +458,12 @@ def main(args):
+             print(f'Max accuracy: {max_accuracy:.2f}%')
+ 
+             if log_writer is not None:
+-                log_writer.update(test_acc1=test_stats['acc1'], head="perf", step=epoch)
+-                log_writer.update(test_acc5=test_stats['acc5'], head="perf", step=epoch)
+-                log_writer.update(test_loss=test_stats['loss'], head="perf", step=epoch)
++                log_writer.update(val_acc1=test_stats['acc1'], head="perf", step=epoch)
++                log_writer.update(val_acc5=test_stats['acc5'], head="perf", step=epoch)
++                log_writer.update(val_loss=test_stats['loss'], head="perf", step=epoch)
+ 
+             log_stats = {**{f'train_{k}': v for k, v in train_stats.items()},
+-                         **{f'test_{k}': v for k, v in test_stats.items()},
++                         **{f'val_{k}': v for k, v in test_stats.items()},
+                          'epoch': epoch,
+                          'n_parameters': n_parameters}
+ 
+@@ -459,8 +479,8 @@ def main(args):
+                             loss_scaler=loss_scaler, epoch="best-ema", model_ema=model_ema)
+                     print(f'Max EMA accuracy: {max_accuracy_ema:.2f}%')
+                 if log_writer is not None:
+-                    log_writer.update(test_acc1_ema=test_stats_ema['acc1'], head="perf", step=epoch)
+-                log_stats.update({**{f'test_{k}_ema': v for k, v in test_stats_ema.items()}})
++                    log_writer.update(val_acc1_ema=test_stats_ema['acc1'], head="perf", step=epoch)
++                log_stats.update({**{f'val_{k}_ema': v for k, v in test_stats_ema.items()}})
+         else:
+             log_stats = {**{f'train_{k}': v for k, v in train_stats.items()},
+                          'epoch': epoch,
+diff --git a/models/Proposed.py b/models/Proposed.py
+index 93dc208..6a0197b 100644
+--- a/models/Proposed.py
++++ b/models/Proposed.py
+@@ -87,7 +87,7 @@ class Conv2NeXt(nn.Module):
+ 
+     def __init__(self, in_chans=3, num_classes=10, patch=1, dim_power=1.0,
+                  depths=[3, 3, 9, 3], dims=[128, 128, 256, 256], drop_path_rate=0.,
+-                 layer_scale_init_value=1e-6, head_init_scale=1., input_size=64
++                 layer_scale_init_value=1e-6, head_init_scale=1., input_size=64, stem_patch_size=None
+                  ):
+         super().__init__()
+         self.downsample_layers = nn.ModuleList()  # stem and 3 intermediate downsampling conv layers
+@@ -96,6 +96,9 @@ class Conv2NeXt(nn.Module):
+         else:
+             assert input_size % 32 == 0
+             patch = input_size // 32
++        if stem_patch_size is not None:
++            assert stem_patch_size in (1, 2)
++            patch = stem_patch_size
+         stem = nn.Sequential(
+             nn.Conv2d(in_chans, dims[0], kernel_size=patch, stride=patch),
+             # GRNL(dims[0]),
+@@ -179,12 +182,16 @@ class LayerNorm(nn.Module):
+ 
+ @register_model
+ def proposed_tiny(pretrained=False, **kwargs):
++    for _compat_key in ('pretrained_cfg', 'pretrained_cfg_overlay', 'cache_dir'):
++        kwargs.pop(_compat_key, None)
+     model = Conv2NeXt(depths=[3, 3, 6, 3], dims=[96, 96, 192, 192], **kwargs)
+     return model
+ 
+ 
+ @register_model
+ def proposed_base(pretrained=False, **kwargs):
++    for _compat_key in ('pretrained_cfg', 'pretrained_cfg_overlay', 'cache_dir'):
++        kwargs.pop(_compat_key, None)
+     model = Conv2NeXt(depths=[3, 3, 9, 3], dims=[128, 128, 256, 256], dim_power=4, **kwargs)
+     return model
+ 
+diff --git a/optim_factory.py b/optim_factory.py
+index 0206af3..99c0a00 100644
+--- a/optim_factory.py
++++ b/optim_factory.py
+@@ -1,16 +1,6 @@
+ import torch
+ from torch import optim as optim
+ 
+-from timm.optim.adafactor import Adafactor
+-from timm.optim.adahessian import Adahessian
+-from timm.optim.adamp import AdamP
+-from timm.optim.lookahead import Lookahead
+-from timm.optim.nadam import Nadam
+-from timm.optim.novograd import NovoGrad
+-from timm.optim.nvnovograd import NvNovoGrad
+-from timm.optim.radam import RAdam
+-from timm.optim.rmsprop_tf import RMSpropTF
+-from timm.optim.sgdp import SGDP
+ 
+ import json
+ 
+diff --git a/utils.py b/utils.py
+index 42a6edf..dfa03b0 100644
+--- a/utils.py
++++ b/utils.py
+@@ -10,7 +10,7 @@ from pathlib import Path
+ 
+ import torch
+ import torch.distributed as dist
+-from torch._six import inf
++from math import inf
+ 
+ from tensorboardX import SummaryWriter
+ 
+@@ -219,8 +219,8 @@ class WandbLogger(object):
+         for k, v in metrics.items():
+             if 'train' in k:
+                 self._wandb.log({f'Global Train/{k}': v}, commit=False)
+-            elif 'test' in k:
+-                self._wandb.log({f'Global Test/{k}': v}, commit=False)
++            elif 'val' in k:
++                self._wandb.log({f'Global Validation/{k}': v}, commit=False)
+ 
+         self._wandb.log({})
+ 
+@@ -238,7 +238,7 @@ class WandbLogger(object):
+         self._wandb.define_metric('Rank-0 Batch Wise/*', step_metric='Rank-0 Batch Wise/global_train_step')
+         # Set epoch-wise step
+         self._wandb.define_metric('Global Train/*', step_metric='epoch')
+-        self._wandb.define_metric('Global Test/*', step_metric='epoch')
++        self._wandb.define_metric('Global Validation/*', step_metric='epoch')
+ 
+ 
+ def setup_for_distributed(is_master):
+@@ -526,7 +526,7 @@ def auto_load_model(args, model, model_without_ddp, optimizer, loss_scaler, mode
+             checkpoint = torch.hub.load_state_dict_from_url(
+                 args.resume, map_location='cpu', check_hash=True)
+         else:
+-            checkpoint = torch.load(args.resume, map_location='cpu')
++            checkpoint = torch.load(args.resume, map_location='cpu', weights_only=False)
+         model_without_ddp.load_state_dict(checkpoint['model'])
+         print("Resume checkpoint %s" % args.resume)
+         if 'optimizer' in checkpoint and 'epoch' in checkpoint:

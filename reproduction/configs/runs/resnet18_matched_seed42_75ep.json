@@ -1,0 +1,33 @@
+{
+  "repo": "/content/Proposed_exp",
+  "root": "/content/drive/MyDrive/convnext_repro",
+  "seed": 42,
+  "epochs": 75,
+  "warmup": 5,
+  "data_path": "/content/cifar_data",
+  "batch_size": 64,
+  "update_freq": 4,
+  "lr": 0.004,
+  "drop_path": 0.1,
+  "project": "convnext-cifar100-repro",
+  "dry_run": false,
+  "model": "resnet18_matched",
+  "run_id": "resnet18_matched_seed42_75ep",
+  "split_sha256": "6035bf41a6a59421c15ea2ce7586b5d469c8387ffde54e4fddd79c686260f467",
+  "model_match": {
+    "proposed_tiny_stem1_params": 951618,
+    "resnet18_matched_params": 952870,
+    "relative_difference": 0.001315653970395684,
+    "base_width": 18,
+    "last_stage_width": 150,
+    "block_counts": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "stem": "Conv2d(3, base_width, kernel_size=3, stride=1); no maxpool",
+    "regularization": "linear DropPath 0 -> drop_path_rate over eight blocks"
+  },
+  "created_at_utc": "2026-12-18T10:59:56.921495+00:00"
+}
