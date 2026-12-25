@@ -1,0 +1,15 @@
+{
+  "proposed_tiny_stem1_params": 951618,
+  "resnet18_matched_params": 952870,
+  "relative_difference": 0.001315653970395684,
+  "base_width": 18,
+  "last_stage_width": 150,
+  "block_counts": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "stem": "Conv2d(3, base_width, kernel_size=3, stride=1); no maxpool",
+  "regularization": "linear DropPath 0 -> drop_path_rate over eight blocks"
+}

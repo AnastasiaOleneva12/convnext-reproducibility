@@ -1,0 +1,10 @@
+model,seed,test_top1,test_top5
+Proposed Tiny 1x1,42,76.13,94.5
+Proposed Tiny 1x1,43,75.91,94.52
+Proposed Tiny 1x1,44,76.36,94.68
+Proposed Tiny 2x2,42,72.31,93.19
+Proposed Tiny 2x2,43,72.23,92.96
+Proposed Tiny 2x2,44,72.87,93.02
+ResNet matched,42,60.65,86.97
+ResNet matched,43,60.9,86.94
+ResNet matched,44,61.26,87.26

@@ -1,0 +1,20 @@
+{
+  "repo": "/content/Proposed_exp",
+  "model": "proposed_tiny",
+  "stem": 2,
+  "seed": 43,
+  "epochs": 75,
+  "warmup": 5,
+  "batch_size": 64,
+  "update_freq": 4,
+  "drop_path": 0.1,
+  "lr": 0.004,
+  "project": "convnext-cifar100-repro",
+  "root": "/content/drive/MyDrive/convnext_repro",
+  "data_path": "/content/cifar_data",
+  "split_file": null,
+  "dry_run": false,
+  "run_id": "proposed_tiny_stem2_seed43_75ep",
+  "created_at_utc": "2026-12-17T18:37:03.841726+00:00",
+  "split_sha256": "6035bf41a6a59421c15ea2ce7586b5d469c8387ffde54e4fddd79c686260f467"
+}
